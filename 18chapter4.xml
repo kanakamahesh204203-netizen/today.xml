@@ -1,0 +1,1324 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE book-part PUBLIC "-//DTD CUP-BITS Book Interchange DTD v1.2//EN" "https://dtd.cambridge.org/schemas/2021/09/CUP-BITS-book1.dtd"[]>
+<chapter number="4">
+    <title>Pseudorandom Functions</title>
+
+    <introduction>
+        Pseudorandom functions (PRFs) and their cousins, pseudorandom permutations (PRPs), figure as central tools in the design of protocols, especially those for shared-key cryptography. At one level, PRFs and PRPs can be used to model blockciphers, and they thereby enable the security analysis of protocols based on blockciphers. But PRFs and PRPs are also a useful conceptual starting point in contexts where blockciphers don’t quite fit the bill because of their fixed block-length. So in this chapter we will introduce PRFs and PRPs and investigate their basic properties.
+    </introduction>
+
+    <section number="4.1" title="Function families">
+        <definition>
+            A function family is a map F: K × D → R. Here K is the set of keys of F and D is the domain of F and R is the range of F. The set of keys and the range are finite, and all of the sets are nonempty.
+        </definition>
+
+        <description>
+            The two-input function F takes as key K and an input X to return a point Y we denote by F(K, X). For any key K ∈ K we define the map F_K: D → R by F_K(X) = F(K, X). We call the function F_K an instance of function family F. Thus F specifies a collection of maps, one for each key.
+        </description>
+
+        <notation>
+            Keys(F) for K, Dom(F) for D, and Range(F) for R.
+        </notation>
+
+        <details>
+            Usually K = {0,1}^k for some integer k, the key length. Often D = {0,1}^l and R = {0,1}^L for some integers l and L called the input and output lengths.
+        </details>
+
+        <probability>
+            There is some probability distribution on the (finite) set of keys K. Unless otherwise indicated, this distribution will be uniform. We denote by K ← K the operation of selecting a random string from K.
+        </probability>
+
+        <permutation>
+            A permutation is a bijection whose domain and range are the same set. That is, a map π: D → D is a permutation if for every y ∈ D there exists exactly one x ∈ D such that π(x) = y.
+        </permutation>
+    </section>
+
+    <section number="4.1-example" title="Example 4.1">
+        <content>
+            A blockcipher is a family of permutations. In particular DES is a family of permutations:
+        </content>
+
+        <equations>
+            <equation>K = {0,1}^56</equation>
+            <equation>D = {0,1}^64</equation>
+            <equation>R = {0,1}^64</equation>
+        </equations>
+
+        <details>
+            Here the key length is k = 56 and the input length and output length are ℓ = L = 64.
+        </details>
+
+        <aes>
+            AES is a family of permutations with:
+            <equation>K = {0,1}^128</equation>
+            <equation>D = {0,1}^128</equation>
+            <equation>R = {0,1}^128</equation>
+        </aes>
+    </section>
+
+    <section number="4.2" title="Random functions and permutations">
+        <description>
+            Let D, R ⊆ {0,1}* be finite nonempty sets and let ℓ, L ≥ 1 be integers. There are two function families: Func(D,R), the family of all functions of D to R, and Perm(D), the family of all permutations on D.
+        </description>
+    </section>
+
+    <section number="4.2.1" title="Random functions">
+        <description>
+            The family Func(D,R) has domain D and range R. The set of instances is the set of all functions mapping D to R. The key describing a function is a list of output values.
+        </description>
+
+        <equation>
+            Keys(Func(ℓ,L)) = { (Y1,...,Y2^ℓ) : Y1,...,Y2^ℓ ∈ {0,1}^L }
+        </equation>
+
+        <mapping>
+            Func(ℓ,L)((Y1,...,Y2^ℓ), X) = Y_X
+        </mapping>
+
+        <note>
+            The key space is very large, size 2^(L·2^ℓ).
+        </note>
+    </section>
+
+    <section number="4.2-example" title="Example 4.2">
+        <description>
+            Example Func(3,2), where ℓ = 3 and L = 2.
+        </description>
+
+        <table>
+            <row>
+                <header>x</header>
+                <value>000</value>
+                <value>001</value>
+                <value>010</value>
+                <value>011</value>
+                <value>100</value>
+                <value>101</value>
+                <value>110</value>
+                <value>111</value>
+            </row>
+            <row>
+                <header>f(x)</header>
+                <value>10</value>
+                <value>11</value>
+                <value>01</value>
+                <value>11</value>
+                <value>10</value>
+                <value>00</value>
+                <value>00</value>
+                <value>10</value>
+            </row>
+        </table>
+    </section>
+	<document page="61-63">
+  <section title="Random Functions">
+    <definition>
+      <text>
+        A random function f : D → R (where R is a finite set) corresponds to the following:
+        Each time you give the box an input x ∈ D, it returns an element of R.
+        If the same input x is given again, the same output is returned.
+      </text>
+    </definition>
+
+    <procedure>
+      <step>If T[x] is not defined</step>
+      <step>Then T[x] ←R R</step>
+      <step>Return T[x]</step>
+    </procedure>
+
+    <note>
+      <text>
+        The answer on any point is random and independent of answers on other points.
+        The term "random function" refers to how the function was chosen, not how it behaves after selection.
+      </text>
+    </note>
+
+    <example id="4.3">
+      <problem>
+        Fix x ∈ {0,1}^l and Y ∈ {0,1}^L. Then:
+      </problem>
+      <result>
+        <formula>Pr[f(X) = Y] = 2^{-L}</formula>
+      </result>
+    </example>
+
+    <example id="4">
+      <case>
+        <condition>X1 ≠ X2</condition>
+        <result>2^{-l}</result>
+      </case>
+      <case>
+        <condition>X1 = X2 and Y ≠ Y'</condition>
+        <result>0</result>
+      </case>
+      <case>
+        <condition>X1 = X2 and Y = Y'</condition>
+        <result>1</result>
+      </case>
+    </example>
+
+    <example id="5">
+      <description>
+        Function f returns first l bits of Y.
+      </description>
+      <formula>Pr[f(X1X2) = y2 | f(X1) = Y1] = 2^{-l}</formula>
+    </example>
+  </section>
+
+  <section title="Random Permutations">
+    <definition>
+      <text>
+        Perm(D) has domain and range D. It represents permutations on D.
+        A permutation π maps each element uniquely.
+      </text>
+    </definition>
+
+    <example id="4.4">
+      <description>Permutation for l = 3</description>
+      <table>
+        <row>000 001 010 011 100 101 110 111</row>
+        <row>010 111 101 011 110 100 000 001</row>
+      </table>
+      <note>
+        Each 3-bit string appears exactly once in the second row.
+      </note>
+      <keyspace>
+        <formula>8! = 40,320</formula>
+      </keyspace>
+    </example>
+
+    <procedure>
+      <step>If T[x] is not defined</step>
+      <step>y ← D − S</step>
+      <step>T[x] ← y</step>
+      <step>S ← S ∪ {T[x]}</step>
+      <step>Return T[x]</step>
+    </procedure>
+
+    <note>
+      <text>
+        The answer is random but not independent of other answers,
+        since permutation outputs must be distinct.
+      </text>
+    </note>
+
+    <example id="4.5">
+      <case>
+        <condition>Fix X, Y ∈ {0,1}^l</condition>
+        <result>Pr[π(X) = Y] = 2^{-l}</result>
+      </case>
+
+      <case>
+        <condition>X1 ≠ X2</condition>
+        <result>2^l - 1</result>
+      </case>
+
+      <case>
+        <condition>X1 = X2</condition>
+        <result>0</result>
+      </case>
+
+      <case>
+        <condition>π(X1) = Y and π(X2) = Y</condition>
+        <result>0</result>
+      </case>
+
+      <case>
+        <condition>π(X1) ≠ π(X2)</condition>
+        <result>2^l - 1</result>
+      </case>
+    </example>
+  </section>
+</document>
+<document>
+    <section number="4.3" title="Pseudorandom functions">
+        <description>
+            A pseudorandom function is a family of functions with the property that the input-output behavior
+            of a random instance of the family is computationally indistinguishable from that of a random function.
+        </description>
+
+        <authors>
+            <author>Bellare</author>
+            <author>Rogaway</author>
+        </authors>
+
+        <content>
+            <paragraph>
+                Someone who has only black-box access to a function, meaning can only feed it inputs and get outputs,
+                has a hard time telling whether the function in question is a random instance of the family in question
+                or a random function. The purpose of this section is to arrive at a suitable definition of this notion.
+                Later we will look at motivation and applications.
+            </paragraph>
+
+            <paragraph>
+                We fix a family of functions F: K × D → R. (You may want to think K = {0,1}^k, D = {0,1}^l and
+                R = {0,1}^L for some integers k, l, L ≥ 1). Imagining that you are in a room which contains a terminal
+                connected to a computer outside your room. You can type something into your terminal and send it out,
+                and an answer will come back. The allowed questions can type must be elements of the domain D, and the
+                answers you get back will be elements of the range R. The computer outside your room implements a function
+                g: D → R, so that whenever you type a value X you get back g(X). However, your only access to g is via this
+                interface, so the only thing you can see is the input-output behavior of g. We consider two different ways
+                in which g will be chosen, giving rise to two different “worlds.”
+            </paragraph>
+
+            <worlds>
+                <world id="0">
+                    <description>
+                        The function g is drawn at random from Func(D,R), namely, the function g is selected via
+                        g ← Func(D,R).
+                    </description>
+                </world>
+                <world id="1">
+                    <description>
+                        The function g is drawn at random from F, namely, the function g is selected via g ← F.
+                        (Recall this means that a key is chosen via K ← K and then g is set to F_K.)
+                    </description>
+                </world>
+            </worlds>
+
+            <paragraph>
+                You are not told which of the two worlds was chosen. The choice of world, and of the corresponding
+                function g, is made before you enter the room, meaning before you start typing questions. Once made,
+                however, these choices are fixed until your “session” is over. Your job is to discover which world
+                you are in.
+            </paragraph>
+
+            <definition number="4.6">
+                <statement>
+                    Let F: K × D → R be a family of functions, and let A be an algorithm that takes an oracle
+                    for a function g: D → R, and returns a bit. We consider two experiments:
+                </statement>
+
+                <experiment name="Exp_prf-1_F(A)">
+                    <step>K ← K</step>
+                    <step>b ← A^F_K</step>
+                    <step>Return b</step>
+                </experiment>
+
+                <experiment name="Exp_prf-0_F(A)">
+                    <step>g ← Func(D,R)</step>
+                    <step>b ← A^g</step>
+                    <step>Return b</step>
+                </experiment>
+            </definition>
+        </content>
+    </section>
+
+    <section number="continuation" title="Pseudorandom Functions">
+        <advantage>
+            <formula>
+                Adv_prf_F(A) = Pr[Exp_prf-1_F(A) = 1] − Pr[Exp_prf-0_F(A) = 1]
+            </formula>
+        </advantage>
+
+        <explanation>
+            <paragraph>
+                It should be noted that the family F is public. The adversary A, and anyone else, knows the description
+                of the family and is capable, given values K, X, of computing F(K, X).
+            </paragraph>
+
+            <paragraph>
+                The worlds are captured by what we call experiments. The first experiment picks a random instance F_K
+                of family F and then runs adversary A with oracle g = F_K. Adversary A interacts with its oracle,
+                querying it and getting back answers, and eventually outputs a “guess” bit.
+            </paragraph>
+
+            <paragraph>
+                The second experiment picks a random function g: D → R and runs A with this as oracle. Each experiment
+                has a certain probability of returning 1. The difference in probabilities defines the PRF advantage.
+            </paragraph>
+
+            <paragraph>
+                Different adversaries will have different advantages. One reason is that one adversary may be more
+                clever in choosing queries and processing replies. Another reason is resource usage such as time
+                and number of queries.
+            </paragraph>
+
+            <paragraph>
+                The “security” of family F depends on the resources allowed to the attacker. These include time
+                complexity, number of queries, and total query length.
+            </paragraph>
+        </explanation>
+    </section>
+</document>
+<document>
+    <header>
+        <title>Pseudorandom Functions</title>
+        <authors>Bellare and Rogaway</authors>
+        <pageNumbers>
+            <page>67</page>
+            <page>68</page>
+            <page>69</page>
+        </pageNumbers>
+    </header>
+
+    <section id="4.4" name="Pseudorandom Permutations">
+        <description>
+            A family of functions F: K × D → D is a pseudorandom permutation if the input-output behavior
+            of a random instance of the family is computationally indistinguishable from that of a random permutation on D.
+        </description>
+
+        <subsection id="4.4.1" name="PRP under CPA">
+            <definition id="4.7">
+                <statement>
+                    Let F: K × D → D be a family of functions, and let A be an algorithm that takes
+                    an oracle for a function g: D → D, and returns a bit.
+                </statement>
+
+                <experiment name="Exp_prp-cpa-1">
+                    <step>K ← K</step>
+                    <step>b ← A^g</step>
+                    <step>Return b</step>
+                </experiment>
+
+                <experiment name="Exp_prp-cpa-0">
+                    <step>g ← Perm(D)</step>
+                    <step>b ← A^g</step>
+                    <step>Return b</step>
+                </experiment>
+
+                <advantage>
+                    Adv_prp-cpa(A) = Pr[Exp_prp-cpa-1(A) = 1] − Pr[Exp_prp-cpa-0(A) = 1]
+                </advantage>
+            </definition>
+        </subsection>
+
+        <subsection id="4.4.2" name="PRP under CCA">
+            <definition id="4.8">
+                <statement>
+                    Let F: K × D → D be a family of permutations, and let A be an algorithm
+                    that takes an oracle for g: D → D and g⁻¹: D → D, and returns a bit.
+                </statement>
+
+                <experiment name="Exp_prp-cca-1">
+                    <step>K ← K</step>
+                    <step>b ← A^{F_K, F_K^-1}</step>
+                    <step>Return b</step>
+                </experiment>
+
+                <experiment name="Exp_prp-cca-0">
+                    <step>g ← Perm(D)</step>
+                    <step>b ← A^{g, g^-1}</step>
+                    <step>Return b</step>
+                </experiment>
+
+                <advantage>
+                    Adv_prp-cca(A) = Pr[Exp_prp-cca-1(A) = 1] − Pr[Exp_prp-cca-0(A) = 1]
+                </advantage>
+            </definition>
+        </subsection>
+
+        <subsection id="4.4.3" name="Relations Between the Notions">
+            <proposition id="4.9">
+                <statement>
+                    PRP-CCA implies PRP-CPA.
+                </statement>
+                <description>
+                    If a family F is PRP-CCA secure, then it is also PRP-CPA secure.
+                </description>
+            </proposition>
+        </subsection>
+    </section>
+
+    <section id="4.5" name="Modeling Blockciphers">
+        <description>
+            One of the primary motivations for the notions of pseudorandom functions (PRFs)
+            and pseudorandom permutations (PRPs) is to model blockciphers and enable
+            the security analysis of protocols that use blockciphers.
+        </description>
+    </section>
+</document>
+<document>
+    <header>
+        <title>Pseudorandom Functions</title>
+       
+    </header>
+
+    <section>
+        <paragraph>
+            As discussed in the chapter on blockciphers, classical security of DES or other blockciphers
+            has been looked at only with regard to key recovery. That is, analysis of a blockcipher F has
+            focused on the following question: Given some number of input-output examples
+        </paragraph>
+
+        <formula>
+            (X1, FK(X1)), ..., (Xq, FK(Xq))
+        </formula>
+
+        <paragraph>
+            where K is a randomly unknown key, how hard is it to find K? The blockcipher is taken as
+            "secure" if the resources required to recover the key are prohibitive.
+        </paragraph>
+
+        <paragraph>
+            We propose that a blockcipher be secure PRP under either CPA or CCA.
+        </paragraph>
+
+        <formula>
+            Adv^prp_DES(A_prp) ≤ ε + t/T_DES + q^2 / 2^56
+        </formula>
+
+        <formula>
+            Adv^prp_AES(B_prp) ≤ ε + t/T_AES + q^2 / 2^128
+        </formula>
+
+        <paragraph>
+            More interesting is Adv^prf. Here we cannot do better than assume that
+        </paragraph>
+
+        <formula>
+            Adv^prf_DES(A_prf) ≤ t/T_DES + q^2 / 2^56
+        </formula>
+
+        <formula>
+            Adv^prf_Bla(B_prf) ≤ t/T_AES + q^2 / 2^128
+        </formula>
+    </section>
+
+    <section>
+        <title>4.6 Example Attacks</title>
+
+        <paragraph>
+            Let us illustrate the models by providing adversaries that attack different function families.
+        </paragraph>
+
+        <example id="4.10">
+            <title>Weak PRF Construction</title>
+
+            <definition>
+                Define a function family F: {0,1}^k × {0,1}^l → {0,1}^l.
+                The input X is viewed as a sequence of bits and the output is a matrix-vector product.
+            </definition>
+
+            <formula>
+                F_K(X) = K × X
+            </formula>
+
+            <expanded>
+                Y[1] = K[1,1]·X[1] ⊕ K[1,2]·X[2] ⊕ ... ⊕ K[1,l]·X[l]
+                Y[2] = K[2,1]·X[1] ⊕ K[2,2]·X[2] ⊕ ... ⊕ K[2,l]·X[l]
+                ...
+                Y[l] = K[l,1]·X[1] ⊕ K[l,2]·X[2] ⊕ ... ⊕ K[l,l]·X[l]
+            </expanded>
+
+            <analysis>
+                We observe that F(0^l) = 0^l for any key K. This creates a weakness.
+            </analysis>
+
+            <adversary>
+                <step>Query g(0^l)</step>
+                <step>If y = 0^l return 1 else return 0</step>
+            </adversary>
+
+            <result>
+                <probability>Pr[Exp^prf-1(D)=1] = 1</probability>
+                <probability>Pr[Exp^prf-0(D)=1] = 2^-l</probability>
+            </result>
+
+            <conclusion>
+                F is not a secure PRF.
+            </conclusion>
+        </example>
+
+        <example id="4.11">
+            <title>Stronger Construction</title>
+
+            <definition>
+                Define G: {0,1}^k × {0,1}^{2l} → {0,1}^{2l}
+            </definition>
+
+            <formula>
+                G_K(x) = F_K(x) || F_K(x̅)
+            </formula>
+
+            <adversary>
+                <step>Query g(1^l) and g(0^l)</step>
+                <step>Split outputs into halves</step>
+                <step>If halves match, return 1 else 0</step>
+            </adversary>
+
+            <result>
+                <probability>Pr[Exp^prf-1(D)=1] = 1</probability>
+                <probability>Pr[Exp^prf-0(D)=1] = 2^-l</probability>
+            </result>
+        </example>
+
+    </section>
+</document>
+<document>
+    <header>
+        <title>Bellare and Rogaway</title>
+       
+    </header>
+
+    <section>
+        <paragraph>
+            By definition of the family G. Notice that the first half of G_K(1^ℓ) is the same as the second half of G_K(0^ℓ). So D will return 1.
+            On the other hand look at Experiment Exp^{prf-0}_{G}(D) as defined in Definition 4.6. Here g is a random function.
+        </paragraph>
+
+        <equation>
+            Adv^{prf}_{G}(D) = Pr[Exp^{prf-1}_{G}(D) = 1] − Pr[Exp^{prf-0}_{G}(D) = 1]
+        </equation>
+
+        <equation>
+            = 1 − 2^{−ℓ}
+        </equation>
+
+        <paragraph>
+            Now let ℓ be the time complexity of D. This is O(ℓ + 1) plus the time for two computations of G,
+            coming to O(ℓ + 1) plus the time for computations of F.
+        </paragraph>
+    </section>
+
+    <section>
+        <title>4.7 Security against key recovery</title>
+
+        <paragraph>
+            We have mentioned several times that security against key recovery is not sufficient as a notion of security
+            for a blockcipher. However it is certainly necessary if key recovery is easy, the blockcipher should be declared insecure.
+        </paragraph>
+
+        <definition id="4.12">
+            <text>
+                Let F : K × D → R be a family of functions, and let B be an algorithm that takes an oracle for a function g : D → R and outputs a string.
+            </text>
+
+            <experiment>
+                <step>K ← Keys(F)</step>
+                <step>K' ← B^F</step>
+                <step>If K = K' then return 1 else return 0</step>
+            </experiment>
+
+            <advantage>
+                Adv^{kr}_{F}(B) = Pr[Exp^{kr}_{F}(B) = 1]
+            </advantage>
+        </definition>
+    </section>
+
+    <page number="74">
+        <section>
+            <title>Pseudorandom Functions</title>
+
+            <paragraph>
+                We illustrate let us see what are the implications of the classical key-recovery attacks on DES.
+                For the value of the key-recovery advantage function of DES.
+            </paragraph>
+
+            <example id="4.13">
+                <text>
+                    Let F : {0,1}^k × {0,1}^ℓ → {0,1}^ℓ be the family of functions from Example 4.10.
+                </text>
+
+                <algorithm name="Adversary B">
+                    <step>K' ← ε</step>
+                    <loop>for i = 1 to ℓ</loop>
+                    <step>y ← F_K(i)</step>
+                    <step>K' ← K' || y_i</step>
+                    <step>return K'</step>
+                </algorithm>
+
+                <result>
+                    Adv^{kr}_{F}(B) = 1
+                </result>
+            </example>
+
+            <proposition id="4.14">
+                <statement>
+                    Let F : K × D → R be a family of functions and let B be a key-recovery adversary.
+                </statement>
+
+                <equation>
+                    Adv^{prf}_{F}(A) ≤ Adv^{kr}_{F}(B) + 1 / |R|
+                </equation>
+            </proposition>
+        </section>
+    </page>
+
+   
+        <section>
+            <paragraph>
+                Furthermore if D = R then there also exists a PRP CPA adversary A against F such that A has running time
+                at most t plus the time for one computation of F.
+            </paragraph>
+
+            <equation>
+                Adv^{prp-cpa}_{F}(A) ≤ Adv^{kr}_{F}(B) + q / (|D| − q)
+            </equation>
+
+            <paragraph>
+                The proposition implies that if a family of functions is a secure PRF or PRP then it is also secure against
+                all key-recovery attacks.
+            </paragraph>
+
+            <subsection>
+                <title>Proof of Proposition 4.14</title>
+
+                <paragraph>
+                    We provide the description followed by an explanation and analysis.
+                </paragraph>
+            </subsection>
+        </section>
+    
+</document>
+<document>
+    <header>
+       
+        <title>PSEUDORANDOM FUNCTIONS</title>
+    </header>
+
+    <section name="Adversary B Simulation">
+        <description>
+            Run adversary B, replying to its oracle queries as follows.
+        </description>
+        <steps>
+            <step>When B makes an oracle query x do</step>
+            <substeps>
+                <substep>y ← {0,1}^n</substep>
+                <substep>y[x] ← y</substep>
+            </substeps>
+            <step>Return y[x] to B as the answer</step>
+            <step>Until B stops and outputs a key K'</step>
+        </steps>
+    </section>
+
+    <section name="Function Definition">
+        <definition>
+            Let x be some point in D − {x1, ..., xq}
+        </definition>
+        <function>y = g(x)</function>
+        <condition>
+            If F(K', x) = y then return 1 else return 0
+        </condition>
+    </section>
+
+    <section name="Equations">
+        <equation id="4.3">
+            Pr[Exp^prf-1(A) = 1] ≥ Adv^prf(B)
+        </equation>
+        <equation id="4.4">
+            Pr[Exp^prf-0(A) = 1] = 1 / |R|
+        </equation>
+    </section>
+
+    <section name="Advantage Calculation">
+        <formula>
+            Adv^prf(A) = Pr[Exp^prf-1(A)=1] − Pr[Exp^prf-0(A)=1]
+        </formula>
+        <result>
+            Adv^prf(B) − 1/|R|
+        </result>
+    </section>
+
+    <section name="Example 4.15">
+        <description>
+            Define the blockcipher E: {0,1}^k × {0,1}^n → {0,1}^n by:
+        </description>
+        <definition>
+            E_K(x) = x for all k-bit keys K and all n-bit inputs x
+        </definition>
+        <note>
+            Clearly insecure against key-recovery but very insecure as a PRP under CPA.
+        </note>
+        <result>
+            Adv^prp-cpa_E(A) = 2^-k
+        </result>
+    </section>
+
+    <section name="Birthday Attack">
+        <title>4.8 The birthday attack</title>
+        <description>
+            Suppose E: {0,1}^k × {0,1}^n → {0,1}^n is a family of permutations.
+        </description>
+        <observation>
+            If E is a permutation, outputs must be distinct.
+            If random function, outputs may collide.
+        </observation>
+    </section>
+
+    <section name="Proposition 4.16">
+        <statement>
+            Let E: {0,1}^k × {0,1}^n → {0,1}^n be a family of permutations.
+        </statement>
+        <condition>
+            Suppose q satisfies 2 ≤ q ≤ 2^(n/2)
+        </condition>
+        <result>
+            Adv^prf_E(A) ≥ 0.3 * q(q−1) / 2^n
+        </result>
+    </section>
+
+    <section name="Proof Sketch">
+        <algorithm name="Adversary A">
+            <step>For i = 1 to q do</step>
+            <substep>xi ← ith n-bit string in lexicographic order</substep>
+            <substep>yi ← g(xi)</substep>
+            <decision>
+                If all yi are distinct then return 1 else return 0
+            </decision>
+        </algorithm>
+
+        <equations>
+            <equation id="4.6">
+                Pr[Exp^prf-1(A) = 1] = 1
+            </equation>
+            <equation id="4.7">
+                Pr[Exp^prf-0(A) = 1] = 1 − C(N,q)
+            </equation>
+        </equations>
+
+        <conclusion>
+            Adv^prf_E(A) = C(N,q) ≈ 0.3 * q(q−1) / 2^n
+        </conclusion>
+    </section>
+
+    <section name="PRP/PRF Switching Lemma">
+        <title>4.9 The PRP/PRF switching lemma</title>
+        <description>
+            PRPs and PRFs are closely related; their distinguishing advantage differs by at most O(q^2 / 2^n).
+        </description>
+    </section>
+
+    <footer>
+        <authors>Bellare and Rogaway</authors>
+        <page_number>77-78</page_number>
+    </footer>
+</document>
+<document>
+    <header>
+        <title>Bellare and Rogaway</title>
+      
+    </header>
+
+    <section name="Lemma 4.17">
+        <title>PRP/PRF Switching Lemma</title>
+        <definition>
+            Let E: K × {0,1}^n → {0,1}^n be a function family. Let A be any adversary that asks at most q oracle queries.
+        </definition>
+
+        <equation id="4.8">
+            Pr[A^ρ≤Func(n) = 1] − Pr[A^π≤Perm(n) = 1] ≤ q(q−1) / 2^(n+1)
+        </equation>
+
+        <equation id="4.9">
+            |Adv_E^prf(A) − Adv_E^prp(A)| ≤ q(q−1) / 2^(n+1)
+        </equation>
+
+        <description>
+            The proof introduces a game-playing argument comparing adversary interactions with a random permutation oracle and a random function oracle.
+        </description>
+    </section>
+
+    <section name="Proof">
+        <equation id="4.10">
+            Pr[A^ρ = 1] − Pr[A^π = 1] ≤ q(q−1) / 2^(n+1)
+        </equation>
+
+        <assumptions>
+            <item>Adversary A only queries n-bit strings</item>
+            <item>A never repeats queries</item>
+        </assumptions>
+
+        <description>
+            Two games (P and R) are defined to simulate oracle behavior and compare outcomes.
+        </description>
+    </section>
+
+    <section name="Figure 4.1">
+        <title>Games used in the proof of the Switching Lemma</title>
+
+        <game name="Initialization">
+            <step>bad ← false</step>
+            <step>for X in {0,1}^n do π(X) ← undef</step>
+        </game>
+
+        <game name="Query Handling">
+            <step>Choose random Y from {0,1}^n</step>
+            <condition>
+                If Y ∈ Range(π) then:
+                <action>bad ← true</action>
+                <action>Y ← random from co-range of π</action>
+            </condition>
+            <step>π(X) ← Y</step>
+            <step>return Y</step>
+        </game>
+
+        <note>
+            Game R omits the highlighted condition step.
+        </note>
+    </section>
+
+    <section name="Analysis">
+        <concepts>
+            <item>Range(π): outputs already assigned</item>
+            <item>Domain(π): inputs already queried</item>
+            <item>Complement sets shrink as queries increase</item>
+        </concepts>
+
+        <equation id="4.11">
+            Pr[A^ρ = 1] = Pr[A^Game R = 1]
+        </equation>
+
+        <description>
+            Game R behaves identically to a random function oracle from the adversary’s perspective.
+        </description>
+    </section>
+
+    <footer>
+        <page_number>80</page_number>
+        <topic>Pseudorandom Functions</topic>
+    </footer>
+</document>
+<document>
+    <header>
+        <title>Bellare and Rogaway</title>
+        <page_number>79</page_number>
+    </header>
+
+    <section name="Lemma 4.17">
+        <title>PRP/PRF Switching Lemma</title>
+        <definition>
+            Let E: K × {0,1}^n → {0,1}^n be a function family. Let A be any adversary that asks at most q oracle queries.
+        </definition>
+
+        <equation id="4.8">
+            Pr[A^ρ≤Func(n) = 1] − Pr[A^π≤Perm(n) = 1] ≤ q(q−1) / 2^(n+1)
+        </equation>
+
+        <equation id="4.9">
+            |Adv_E^prf(A) − Adv_E^prp(A)| ≤ q(q−1) / 2^(n+1)
+        </equation>
+
+        <description>
+            The proof introduces a game-playing argument comparing adversary interactions with a random permutation oracle and a random function oracle.
+        </description>
+    </section>
+
+    <section name="Proof">
+        <equation id="4.10">
+            Pr[A^ρ = 1] − Pr[A^π = 1] ≤ q(q−1) / 2^(n+1)
+        </equation>
+
+        <assumptions>
+            <item>Adversary A only queries n-bit strings</item>
+            <item>A never repeats queries</item>
+        </assumptions>
+
+        <description>
+            Two games (P and R) are defined to simulate oracle behavior and compare outcomes.
+        </description>
+    </section>
+
+    <section name="Figure 4.1">
+        <title>Games used in the proof of the Switching Lemma</title>
+
+        <game name="Initialization">
+            <step>bad ← false</step>
+            <step>for X in {0,1}^n do π(X) ← undef</step>
+        </game>
+
+        <game name="Query Handling">
+            <step>Choose random Y from {0,1}^n</step>
+            <condition>
+                If Y ∈ Range(π) then:
+                <action>bad ← true</action>
+                <action>Y ← random from co-range of π</action>
+            </condition>
+            <step>π(X) ← Y</step>
+            <step>return Y</step>
+        </game>
+
+        <note>
+            Game R omits the highlighted condition step.
+        </note>
+    </section>
+
+    <section name="Analysis">
+        <concepts>
+            <item>Range(π): outputs already assigned</item>
+            <item>Domain(π): inputs already queried</item>
+            <item>Complement sets shrink as queries increase</item>
+        </concepts>
+
+        <equation id="4.11">
+            Pr[A^ρ = 1] = Pr[A^Game R = 1]
+        </equation>
+
+        <description>
+            Game R behaves identically to a random function oracle from the adversary’s perspective.
+        </description>
+    </section>
+
+    <footer>
+        <page_number>80</page_number>
+        <topic>Pseudorandom Functions</topic>
+    </footer>
+</document>
+<document>
+  <header>
+    <title>Bellare and Rogaway</title>
+    <page>81-83</page>
+  </header>
+
+  <section>
+    <paragraph>
+      Now if we're in game P then what the adversary gets in response to each query X is a random point Y that has not already been returned to A...
+    </paragraph>
+
+    <equation id="4.12">
+      Pr[A^F = 1] = Pr[A^GameP ⇒ 1]
+    </equation>
+
+    <paragraph>
+      Now we are trying to bound Pr[A^F ⇒ 1] − Pr[A^F ⇒ 1]...
+    </paragraph>
+
+    <equation id="4.13">
+      Pr[A^F ⇒ 1] − Pr[A^F ⇒ 1] = Pr[A^GameR ⇒ 1] − Pr[A^GameP ⇒ 1]
+    </equation>
+
+    <equation id="4.14">
+      Pr[A^GameR ⇒ 1] − Pr[A^GameP ⇒ 1] ≤ Pr[A^GameR sets bad]
+    </equation>
+
+    <paragraph>
+      To see Equation (4.14), let's think about all the random choices...
+    </paragraph>
+
+    <equation id="4.15">
+      Pr[A^GameR ⇒ 1] − Pr[A^GameP ⇒ 1] ≤ |C| / |G|
+    </equation>
+
+    <equation id="4.16">
+      = Pr[A^GameR sets bad]
+    </equation>
+  </section>
+
+  <section title="Pseudorandom Functions">
+    <paragraph>
+      To bound Pr[A^GameR sets bad] is simple. Line 11 is executed q times...
+    </paragraph>
+
+    <equation>
+      (1 − 1/2^n)^q ≥ (1 + q/2^n)^(-1)
+    </equation>
+
+    <paragraph>
+      This completes the proof of Equation (4.10)...
+    </paragraph>
+
+    <equation>
+      Adv_prf(A) ≤ q(q−1)/2^(n+1)
+    </equation>
+  </section>
+
+  <section title="4.10 Unix one-way function">
+    <paragraph>
+      The framework for the Unix password-hashing scheme is this...
+    </paragraph>
+
+    <paragraph>
+      Assume the attacker gets access to the password file...
+    </paragraph>
+
+    <paragraph>
+      Obviously, the security of this scheme depends on the security of DES...
+    </paragraph>
+
+    <definition id="4.18">
+      Let h : {0,1}* → {0,1}^b be a function, and let I be an algorithm...
+    </definition>
+
+    <experiment name="Exp_owf">
+      <step>K ← {0,1}^k</step>
+      <step>y ← h(K)</step>
+      <step>x ← I(y)</step>
+      <step>If h(x) = y then return 1 else return 0</step>
+    </experiment>
+
+    <equation>
+      Adv_owf_h(I) = Pr[Exp_owf_h(I) = 1]
+    </equation>
+
+    <equation>
+      Adv_owf_h(t) = max {Adv_owf_h(I)}
+    </equation>
+
+    <paragraph>
+      As usual, a one-way function is understood to be one...
+    </paragraph>
+
+    <theorem id="4.19">
+      Let F : {0,1}^k × {0,1}^n → {0,1}^l be a family of functions...
+    </theorem>
+
+    <equation id="4.17">
+      Adv_owf_h(t) ≤ 1/(1−2^(−k)) · Adv_prf_F(t,1,1)
+    </equation>
+
+    <paragraph>
+      In particular, Adv_owf_h(t) can be at most twice Adv_prf_F(t,1,1)...
+    </paragraph>
+  </section>
+</document>
+<document>
+  
+    <header>
+      <left>Bellare and Rogaway</left>
+      <right>85</right>
+    </header>
+
+    <paragraph>
+      can't divide by it) and in fact positive (if it was negative, we would have to reverse the inequality).
+      The fact that 1 − 2<sup>−k</sup>L is positive is true by our assumption that k ≤ L − 1. This is the only place
+      we make use of this assumption, but it is crucial. It remains to justify Equations (4.19) and (4.20).
+    </paragraph>
+
+    <paragraph>
+      We claim that Experiment Exp<sup>prf</sup><sub>f</sub>(D) ends up faithfully mimicking Experiment Exp<sup>fn</sup><sub>f</sub>(T).
+      Indeed, Experiment Exp<sup>prf</sup><sub>f</sub>(D) begins by selecting a random k-bit key K, so that Y = F(K, ·).
+      By definition of this means that y = h(K), so y is distributed the same way in the two experiments.
+      Then, both experiments run T and return 1 if and only if T is successful, so the probability that
+      they return 1 is the same. This justifies Equation (4.18).
+    </paragraph>
+
+    <paragraph>
+      Now suppose D is in World 0, meaning f<sub>q</sub> : {0,1}<sup>k</sup> → {0,1}<sup>l</sup> is a random function.
+      We want to upper bound the probability that Exp<sup>prf</sup><sub>f</sub>(D) returns 1. Since g is random,
+      y will be uniformly distributed over {0,1}<sup>l</sup>. Thus we want to upper bound:
+    </paragraph>
+
+    <equation id="4.21">
+      δ def = Pr[y ← {0,1}<sup>l</sup> : x = I(y) : F(x, σ) = y]
+    </equation>
+
+    <paragraph>
+      The notation here means that we first pick y at random from {0,1}<sup>l</sup>, then set x to I(y),
+      and then ask what is the probability that F(x, σ) equals y.
+    </paragraph>
+
+    <paragraph>
+      For simplicity we first prove Equation (4.20) in the case where I is deterministic.
+      Let us define the sets:
+    </paragraph>
+
+    <set>
+      <X>{x ∈ {0,1}<sup>k</sup> : h(I(x)) = h(x)}</X>
+      <Y>{y ∈ {0,1}<sup>l</sup> : h(I(y)) = y}</Y>
+    </set>
+
+    <paragraph>
+      We show the sequence of steps via which Equation (4.20) can be obtained, and then justify them:
+    </paragraph>
+
+    <equation>
+      δ = |Y| / 2<sup>l</sup> ≤ |X| / 2<sup>k</sup> · 2<sup>k</sup> / 2<sup>l</sup> = ε
+    </equation>
+
+    <paragraph>
+      The fact that δ = |Y| / 2<sup>l</sup> follows from Equation (4.21) and the definition of Y.
+      The last equality uses the analogous fact that ε = |X| / 2<sup>k</sup>.
+    </paragraph>
+
+    <paragraph>
+      The main claim used above is that |Y| ≤ |X|. To see why this is true, let:
+    </paragraph>
+
+    <equation>
+      h(X) = { h(x) : x ∈ X } = { y ∈ {0,1}<sup>l</sup> : ∃x ∈ X such that h(x) = y }
+    </equation>
+
+    <paragraph>
+      This is called the image of X under h. Then observe two things:
+      |h(X)| ≤ |X| and h(X) ⊇ Y.
+    </paragraph>
+
+    <paragraph>
+      That completes the proof for the deterministic case. Now consider the randomized algorithm case.
+    </paragraph>
+  
+
+     <header>
+      <right>PSEUDORANDOM FUNCTIONS</right>
+    </header>
+
+    <paragraph>
+      There are many different possible x values that it might return on input y.
+      We have no idea exactly how I uses R or how it performs its computation,
+      but we can still assess the probabilities we need.
+    </paragraph>
+
+    <paragraph>
+      In other words, having fixed y, we ask what is the probability that I, on input y,
+      would output x. The probability is over the coin tosses used by I.
+    </paragraph>
+
+    <definition>
+      P<sub>I</sub>(y) = Pr[R ← {0,1}<sup>l</sup> : I(y;R) = x]
+    </definition>
+
+    <paragraph>
+      Note that this output is a single x value. Towards understanding this,
+      it may be helpful to note that the case of I being deterministic corresponds
+      to the following: for every y there is a unique x such that P<sub>I</sub>(x) = 1,
+      and for all other values of x we have P<sub>I</sub>(x) = 0.
+    </paragraph>
+
+    <definition>
+      h<sup>−1</sup>(y) = { x ∈ {0,1}<sup>k</sup> : h(x) = y }
+    </definition>
+
+    <paragraph>
+      Thus h<sup>−1</sup>(y) is the set of all pre-images of y under h.
+    </paragraph>
+
+    <equation id="4.22">
+      2<sup>k</sup> / 2<sup>l</sup> ≤ 2<sup>k</sup> / 2<sup>l</sup> = 2<sup>k−l</sup> / 2<sup>k</sup>
+    </equation>
+
+    <paragraph>
+      We show the sequence of steps via which Equation (4.20) can be obtained, and then justify them:
+    </paragraph>
+
+    <equation>
+      δ = Σ<sub>y∈{0,1}<sup>l</sup></sub> ( Σ<sub>x∈h⁻¹(y)</sub> P<sub>I</sub>(x) ) · 1/2<sup>l</sup>
+    </equation>
+
+    <equation>
+      ≤ Σ<sub>y∈Y*</sub> ( Σ<sub>x∈h⁻¹(y)</sub> P<sub>I</sub>(x) ) · 2<sup>k</sup> / 2<sup>l</sup> · |h⁻¹(y)| / 2<sup>k</sup>
+    </equation>
+
+    <equation>
+      = 2<sup>k</sup> / 2<sup>l</sup> · Σ<sub>y∈Y*</sub> ( Σ<sub>x∈h⁻¹(y)</sub> P<sub>I</sub>(x) ) · |h⁻¹(y)| / 2<sup>k</sup>
+    </equation>
+
+    <equation>
+      = 2<sup>k</sup> / 2<sup>l</sup> · ε
+    </equation>
+
+    <paragraph>
+      The equation for δ used in the first line comes from the probability that T succeeds
+      for a given value of y, and then summing this over all y-values, weighted by probability.
+    </paragraph>
+
+ 
+</document>
+<document>
+  <header>
+    <title>Bellare and Rogaway</title>
+    <page>87</page>
+  </header>
+
+  <section number="4.11" title="Historical notes">
+    <paragraph>
+      The concept of pseudorandom functions is due to Goldreich, Goldwasser and Micali [17], while that of pseudorandom permutation is due to Luby and Rackoff [25]. These works are however in the complexity-theoretic or “asymptotic” setting, where one considers an infinite sequence of families rather than just one family, and defines security by saying that polynomial-time adversaries have “negligible” advantage. In contrast our approach is motivated by the desire to model blockciphers and is called the “concrete security” approach. It originates with [2]. Definitions 4.6 and 4.7 are from [2], as are Propositions 4.16 and 4.17.
+    </paragraph>
+  </section>
+
+  <section number="4.12" title="Problems">
+
+    <problem number="4.1">
+      <statement>
+        Let E: {0,1}^k × {0,1}^n → {0,1}^n be a secure PRP. Consider the family of permutations E′: {0,1}^k × {0,1}^{2n} → {0,1}^{2n} defined for all x, x′ ∈ {0,1}^n by:
+      </statement>
+      <formula>E′_k(x || x′) = E_k(x) || E_{k ⊕ x}(x′)</formula>
+      <task>Show that E′ is not a secure PRP.</task>
+    </problem>
+
+    <problem number="4.2">
+      <statement>
+        Consider the following blockcipher E: {0,1}^3 × {0,1}^2 → {0,1}^2:
+      </statement>
+      <table>
+        <row key="0">0 1 2 3</row>
+        <row key="1">3 0 1 2</row>
+        <row key="2">2 3 0 1</row>
+        <row key="3">1 2 3 0</row>
+        <row key="4">0 3 2 1</row>
+        <row key="5">1 0 3 2</row>
+        <row key="6">2 1 0 3</row>
+        <row key="7">3 2 1 0</row>
+      </table>
+      <note>
+        The eight possible keys are the eight rows, and each row shows where the points to which 0, 1, 2, and 3 map.
+      </note>
+      <tasks>
+        <task>a) Compute the maximal prp-advantage an adversary can get (a) with one query, (b) with four queries, and (c) with two queries.</task>
+      </tasks>
+    </problem>
+
+    <problem number="4.3">
+      <statement>
+        Present a secure construction for the problem of Example 4.11. That is, given a PRF F: {0,1}^k × {0,1}^n → {0,1}^n, construct a PRG G: {0,1}^k × {0,1}^n → {0,1}^{2n} which is a secure PRF as long as F is secure.
+      </statement>
+    </problem>
+
+  </section>
+
+  <page number="88" title="Pseudorandom Functions">
+
+    <problem number="4.4">
+      <statement>
+        Design a blockcipher E: {0,1}^k × {0,1}^{128} → {0,1}^{128} that is secure (up to a large number of queries) against non-adaptive adversaries, but is completely insecure (even for two queries) against an adaptive adversary.
+      </statement>
+    </problem>
+
+    <problem number="4.5">
+      <statement>
+        Let a[i] denote the i-th bit of a binary string a. The inner product of n-bit binary strings a, b is:
+      </statement>
+      <formula>&lt;a,b&gt; = a[1]b[1] ⊕ a[2]b[2] ⊕ ... ⊕ a[n]b[n]</formula>
+      <task>
+        Prove that if F is inner-product preserving then there exists an adversary A making at most two oracle queries such that:
+      </task>
+      <formula>Adv_F^prf(A) ≥ 1/2 (1 + 1/2^n)</formula>
+    </problem>
+
+    <problem number="4.6">
+      <statement>
+        Let E: {0,1}^k × {0,1}^n → {0,1}^n be a blockcipher. The two-fold cascade of E is:
+      </statement>
+      <formula>E^{(2)}_{K1,K2}(x) = E_{K1}(E_{K2}(x))</formula>
+      <task>Prove that if E is a secure PRP then so is E^(2).</task>
+    </problem>
+
+    <problem number="4.7">
+      <statement>
+        Let A be an adversary making at most q queries to oracles f and g. Define:
+      </statement>
+      <formula>Adv(A) = Pr[f ≠ Perm(n) : A^{f,g} = 1] − Pr[f ≠ Perm(n) : A^{π,f} = 1]</formula>
+      <task>Prove a good upper bound for Adv(A), say Adv(A) ≤ q² / 2^n.</task>
+    </problem>
+
+    <problem number="4.8">
+      <statement>
+        Let F: {0,1}^k × {0,1}^n → {0,1}^n be a family of functions. The r-round Feistel cipher associated to F is defined as:
+      </statement>
+      <algorithm>
+        <step>Parse x as L0 || R0</step>
+        <step>For i = 1 to r do</step>
+        <step>Li = Ri-1</step>
+        <step>Ri = F(Ki, Ri-1) ⊕ Li-1</step>
+        <step>EndFor</step>
+        <step>Return Lr || Rr</step>
+      </algorithm>
+      <tasks>
+        <task>a) Show adversary advantage ≥ 1 − 2^{-n}</task>
+        <task>b) Show adversary advantage ≥ 1 − 3·2^{-n}</task>
+      </tasks>
+    </problem>
+
+    <problem number="4.9">
+      <statement>
+        Let E: K × {0,1}^n → {0,1}^n be a function family. Compare Adv_F^prp and Adv_F^prf.
+      </statement>
+      <task>
+        Show that the probabilities are not necessarily equal by constructing an adversary A where both sides differ.
+      </task>
+    </problem>
+
+  </page>
+</document>
+
+
+</chapter>
